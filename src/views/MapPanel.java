@@ -214,29 +214,51 @@ public class MapPanel extends JPanel {
 
     // Leyenda fija en la esquina del panel para que quede claro que
     // color representa cada tipo de conexion, y asi el usuario sepa
-    // que esta borrando al eliminar una arista.
+    // que esta borrando al eliminar una arista. Version compacta: un
+    // punto de color por cada tipo, en una sola linea.
     private void dibujarLeyenda(Graphics2D g2) {
-        int x = 12;
-        int y = getHeight() - 46;
-
-        g2.setColor(new Color(20, 20, 20, 170));
-        g2.fillRoundRect(x - 8, y - 16, 250, 46, 8, 8);
-
         Font original = g2.getFont();
-        g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        Font fuenteLeyenda = new Font("SansSerif", Font.PLAIN, 11);
+        g2.setFont(fuenteLeyenda);
+        FontMetrics fm = g2.getFontMetrics();
 
+        int dotR = 4;
+        int gapDotTexto = 6;
+        int gapEntreItems = 14;
+
+        String texto1 = "Bidireccional";
+        String texto2 = "Unidireccional";
+        int ancho1 = dotR * 2 + gapDotTexto + fm.stringWidth(texto1);
+        int ancho2 = dotR * 2 + gapDotTexto + fm.stringWidth(texto2);
+        int anchoTotal = ancho1 + gapEntreItems + ancho2;
+
+        int paddingH = 10;
+        int paddingV = 6;
+        int cajaAncho = anchoTotal + paddingH * 2;
+        int cajaAlto = fm.getHeight() + paddingV * 2;
+
+        int x = 10;
+        int y = getHeight() - cajaAlto - 10;
+
+        g2.setColor(new Color(20, 20, 20, 160));
+        g2.fillRoundRect(x, y, cajaAncho, cajaAlto, 10, 10);
+
+        int cy = y + cajaAlto / 2;
+        int cx = x + paddingH;
+
+        // Punto bidireccional
         g2.setColor(COLOR_BIDIRECCIONAL);
-        g2.setStroke(new BasicStroke(2f));
-        g2.drawLine(x, y, x + 40, y);
+        g2.fillOval(cx, cy - dotR, dotR * 2, dotR * 2);
         g2.setColor(Color.WHITE);
-        g2.drawString("Bidireccional", x + 48, y + 4);
+        int textoBaseY = cy + fm.getAscent() / 2 - 1;
+        g2.drawString(texto1, cx + dotR * 2 + gapDotTexto, textoBaseY);
 
-        int y2 = y + 20;
+        // Punto unidireccional
+        cx += ancho1 + gapEntreItems;
         g2.setColor(COLOR_UNIDIRECCIONAL);
-        g2.drawLine(x, y2, x + 40, y2);
-        dibujarFlecha(g2, x, y2, x + 40, y2);
+        g2.fillOval(cx, cy - dotR, dotR * 2, dotR * 2);
         g2.setColor(Color.WHITE);
-        g2.drawString("Unidireccional (→)", x + 48, y2 + 4);
+        g2.drawString(texto2, cx + dotR * 2 + gapDotTexto, textoBaseY);
 
         g2.setFont(original);
     }

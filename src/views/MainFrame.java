@@ -54,11 +54,17 @@ public class MainFrame extends JFrame implements MapPanel.MapPanelListener, MapC
     private MapPoint pendingEdgeNode;
 
     // Estilo compartido por los controles para que la interfaz se vea
-    // mas ordenada y agradable.
-    private static final Font FUENTE_NORMAL = new Font("SansSerif", Font.PLAIN, 13);
-    private static final Font FUENTE_BOTON = new Font("SansSerif", Font.BOLD, 13);
-    private static final Color COLOR_PANEL_BUSQUEDA = new Color(235, 242, 250);
-    private static final Color COLOR_PANEL_EDICION = new Color(238, 238, 238);
+    // mas ordenada, compacta y agradable. El objetivo principal es dejar
+    // el maximo espacio posible para el mapa, que es lo mas importante
+    // para el usuario.
+    private static final Font FUENTE_NORMAL = new Font("SansSerif", Font.PLAIN, 12);
+    private static final Font FUENTE_BOTON = new Font("SansSerif", Font.PLAIN, 12);
+    private static final Font FUENTE_BOTON_PRINCIPAL = new Font("SansSerif", Font.BOLD, 12);
+    private static final Color COLOR_PANEL_BUSQUEDA = new Color(247, 249, 252);
+    private static final Color COLOR_PANEL_EDICION = new Color(247, 249, 252);
+    private static final Color COLOR_BORDE = new Color(214, 220, 228);
+    private static final Color COLOR_ACENTO = new Color(37, 99, 235);
+    private static final Color COLOR_TEXTO_TITULO = new Color(55, 65, 81);
 
     public MainFrame(MapController controller, String imagePath) {
         super("Rutas en el mapa - BFS y DFS");
@@ -70,8 +76,12 @@ public class MainFrame extends JFrame implements MapPanel.MapPanelListener, MapC
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
-        setSize(1200, 800);
+        setMinimumSize(new java.awt.Dimension(1000, 650));
+        setSize(1280, 820);
         setLocationRelativeTo(null);
+        // Abrir maximizada para aprovechar toda la pantalla: el mapa es
+        // lo mas importante y necesita todo el espacio posible.
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         add(buildTopPanel(), BorderLayout.NORTH);
         add(mapPanel, BorderLayout.CENTER);
@@ -84,35 +94,37 @@ public class MainFrame extends JFrame implements MapPanel.MapPanelListener, MapC
     // ---------------- Construccion de la interfaz ----------------
 
     private JPanel buildTopPanel() {
-        // hgap=12, vgap=10: mas separacion entre los controles
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 10));
+        // Fila unica, compacta, con poco espacio vertical para no restarle
+        // altura al mapa.
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
         panel.setBackground(COLOR_PANEL_BUSQUEDA);
         panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createTitledBorder("Busqueda de ruta"),
-                BorderFactory.createEmptyBorder(4, 8, 8, 8)));
+                BorderFactory.createMatteBorder(0, 0, 1, 0, COLOR_BORDE),
+                BorderFactory.createEmptyBorder(6, 10, 6, 10)));
 
         comboAlgorithm = new JComboBox<String>(new String[]{"BFS", "DFS"});
         comboMode = new JComboBox<String>(new String[]{"Exploracion completa", "Ruta final"});
         comboStart = new JComboBox<String>();
         comboEnd = new JComboBox<String>();
         btnRun = new JButton("Ejecutar busqueda");
-        btnClear = new JButton("Limpiar recorrido");
+        btnClear = new JButton("Limpiar");
 
         aplicarEstiloControl(comboAlgorithm);
         aplicarEstiloControl(comboMode);
         aplicarEstiloControl(comboStart);
         aplicarEstiloControl(comboEnd);
-        aplicarEstiloBoton(btnRun);
         aplicarEstiloBoton(btnClear);
+        aplicarEstiloBotonPrincipal(btnRun);
 
         panel.add(crearEtiqueta("Algoritmo:"));
         panel.add(comboAlgorithm);
         panel.add(crearEtiqueta("Modo:"));
         panel.add(comboMode);
-        panel.add(crearEtiqueta("Inicio (A):"));
+        panel.add(crearEtiqueta("Inicio:"));
         panel.add(comboStart);
-        panel.add(crearEtiqueta("Destino (B):"));
+        panel.add(crearEtiqueta("Destino:"));
         panel.add(comboEnd);
+        panel.add(new JLabel("   ")); // pequeño espaciador antes de los botones de accion
         panel.add(btnRun);
         panel.add(btnClear);
 
@@ -148,20 +160,27 @@ public class MainFrame extends JFrame implements MapPanel.MapPanelListener, MapC
     }
 
     private JPanel buildBottomPanel() {
-        JPanel panel = new JPanel(new GridLayout(2, 1));
+        // Todo en una sola fila (edicion + estado) para no restarle altura
+        // al mapa, que es el elemento principal de la pantalla.
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(COLOR_PANEL_EDICION);
+        panel.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, COLOR_BORDE));
 
-        JPanel editPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        JPanel editPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
         editPanel.setBackground(COLOR_PANEL_EDICION);
-        editPanel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createTitledBorder("Edicion del grafo"),
-                BorderFactory.createEmptyBorder(2, 8, 6, 8)));
+        editPanel.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 6));
+
+        JLabel editTitulo = crearEtiqueta("Edicion:");
+        editTitulo.setFont(new Font("SansSerif", Font.BOLD, 12));
+        editTitulo.setForeground(COLOR_TEXTO_TITULO);
+        editPanel.add(editTitulo);
 
         btnAddNode = new JButton("Agregar nodo");
         btnAddEdge = new JButton("Agregar conexion");
         btnRemoveNode = new JButton("Eliminar nodo");
         btnRemoveEdge = new JButton("Eliminar conexion");
-        btnSave = new JButton("Guardar configuracion");
-        btnLoad = new JButton("Cargar configuracion");
+        btnSave = new JButton("Guardar");
+        btnLoad = new JButton("Cargar");
 
         aplicarEstiloBoton(btnAddNode);
         aplicarEstiloBoton(btnAddEdge);
@@ -219,14 +238,19 @@ public class MainFrame extends JFrame implements MapPanel.MapPanelListener, MapC
             }
         });
 
+        // Barra de estado delgada, de una sola linea, en vez de un area de
+        // texto grande: ocupa poco espacio vertical y es facil de leer.
         statusLabel = new JLabel("Modo: ninguno. Clic sobre el mapa para agregar nodos y conexiones.");
         statusLabel.setFont(FUENTE_NORMAL);
         statusLabel.setOpaque(true);
-        statusLabel.setBackground(new Color(255, 250, 220));
-        statusLabel.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+        statusLabel.setBackground(new Color(255, 251, 235));
+        statusLabel.setForeground(new Color(120, 90, 10));
+        statusLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 1, 0, 0, COLOR_BORDE),
+                BorderFactory.createEmptyBorder(4, 12, 4, 12)));
 
-        panel.add(editPanel);
-        panel.add(statusLabel);
+        panel.add(editPanel, BorderLayout.WEST);
+        panel.add(statusLabel, BorderLayout.CENTER);
         return panel;
     }
 
@@ -244,8 +268,22 @@ public class MainFrame extends JFrame implements MapPanel.MapPanelListener, MapC
 
     private void aplicarEstiloBoton(JButton boton) {
         boton.setFont(FUENTE_BOTON);
-        boton.setMargin(new java.awt.Insets(6, 14, 6, 14));
+        boton.setMargin(new java.awt.Insets(4, 10, 4, 10));
         boton.setFocusPainted(false);
+        boton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+    }
+
+    // Estilo destacado para la accion principal (Ejecutar busqueda), para
+    // que el usuario la identifique de inmediato entre el resto de botones.
+    private void aplicarEstiloBotonPrincipal(JButton boton) {
+        boton.setFont(FUENTE_BOTON_PRINCIPAL);
+        boton.setMargin(new java.awt.Insets(5, 16, 5, 16));
+        boton.setFocusPainted(false);
+        boton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        boton.setBackground(COLOR_ACENTO);
+        boton.setForeground(Color.WHITE);
+        boton.setOpaque(true);
+        boton.setBorderPainted(false);
     }
 
     // ---------------- Edicion del grafo ----------------
