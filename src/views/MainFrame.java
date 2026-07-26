@@ -319,17 +319,38 @@ public class MainFrame extends JFrame implements MapPanel.MapPanelListener, MapC
             return;
         }
 
-        int opt = JOptionPane.showConfirmDialog(this, "¿La conexion es bidireccional?",
-                "Tipo de calle", JOptionPane.YES_NO_OPTION);
-        boolean bidirectional = (opt == JOptionPane.YES_OPTION);
-
         if (adding) {
+            // Al CREAR una conexion nueva si hace falta preguntar el tipo,
+            // porque todavia no existe en el grafo.
+            int opt = JOptionPane.showConfirmDialog(this, "¿La conexion es bidireccional?",
+                    "Tipo de calle", JOptionPane.YES_NO_OPTION);
+            boolean bidirectional = (opt == JOptionPane.YES_OPTION);
             controller.addEdge(pendingEdgeNode, point, bidirectional);
         } else {
-            controller.removeEdge(pendingEdgeNode, point, bidirectional);
+            // Al ELIMINAR no se le pregunta nada al usuario: el tipo real
+            // (bidireccional o unidireccional) ya existe en el grafo, asi
+            // que se detecta solo. Esto evita el problema de que el usuario
+            // tenga que recordar como la creo originalmente, y evita dejar
+            // una conexion "fantasma" a medio borrar si se contesta mal.
+            boolean eraBidireccional = esConexionBidireccional(pendingEdgeNode, point);
+            controller.removeEdge(pendingEdgeNode, point, true); // true = borra en ambos sentidos siempre, es seguro aunque solo exista uno
+            statusLabel.setText("Conexion entre '" + pendingEdgeNode.getId() + "' y '" + point.getId()
+                    + "' eliminada (era " + (eraBidireccional ? "bidireccional" : "unidireccional") + ").");
         }
         pendingEdgeNode = null;
-        setEditMode(editMode); // restaurar mensaje del modo
+        if (adding) {
+            setEditMode(editMode); // restaurar mensaje del modo
+        }
+    }
+
+    // Determina si la conexion entre dos nodos es bidireccional consultando
+    // directamente el grafo actual, en vez de depender de que el usuario lo recuerde.
+    private boolean esConexionBidireccional(MapPoint a, MapPoint b) {
+        boolean aHaciaB = controller.getGraph().getVecinos(a).stream()
+                .anyMatch(n -> n.getValue().equals(b));
+        boolean bHaciaA = controller.getGraph().getVecinos(b).stream()
+                .anyMatch(n -> n.getValue().equals(a));
+        return aHaciaB && bHaciaA;
     }
 
     // ---------------- Ejecucion de busqueda ----------------

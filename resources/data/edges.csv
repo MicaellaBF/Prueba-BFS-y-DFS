@@ -1,1 +1,16 @@
 from,to,bidirectional
+A,B,true
+A,E,true
+B,C,true
+B,F,true
+C,D,true
+C,G,true
+D,H,true
+E,F,true
+F,G,true
+F,I,true
+G,H,true
+G,J,true
+H,J,false
+I,J,false
+E,I,false

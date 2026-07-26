@@ -209,20 +209,120 @@ public class MapPanel extends JPanel {
         drawPath(g2);
         drawNodes(g2);
         drawStartEnd(g2);
+        dibujarLeyenda(g2);
     }
+
+    // Leyenda fija en la esquina del panel para que quede claro que
+    // color representa cada tipo de conexion, y asi el usuario sepa
+    // que esta borrando al eliminar una arista.
+    private void dibujarLeyenda(Graphics2D g2) {
+        int x = 12;
+        int y = getHeight() - 46;
+
+        g2.setColor(new Color(20, 20, 20, 170));
+        g2.fillRoundRect(x - 8, y - 16, 250, 46, 8, 8);
+
+        Font original = g2.getFont();
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
+
+        g2.setColor(COLOR_BIDIRECCIONAL);
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawLine(x, y, x + 40, y);
+        g2.setColor(Color.WHITE);
+        g2.drawString("Bidireccional", x + 48, y + 4);
+
+        int y2 = y + 20;
+        g2.setColor(COLOR_UNIDIRECCIONAL);
+        g2.drawLine(x, y2, x + 40, y2);
+        dibujarFlecha(g2, x, y2, x + 40, y2);
+        g2.setColor(Color.WHITE);
+        g2.drawString("Unidireccional (→)", x + 48, y2 + 4);
+
+        g2.setFont(original);
+    }
+
+    // Colores para diferenciar el tipo de conexion a simple vista.
+    private static final Color COLOR_BIDIRECCIONAL = new Color(255, 255, 255, 210);
+    private static final Color COLOR_UNIDIRECCIONAL = new Color(255, 196, 0, 235);
 
     private void drawEdges(Graphics2D g2) {
         g2.setStroke(new BasicStroke(2f));
-        g2.setColor(new Color(255, 255, 255, 210));
+
+        // Evita procesar dos veces la misma conexion bidireccional (existe como
+        // A->B y B->A en el mapa de adyacencia), y evita re-dibujar una
+        // unidireccional ya pintada.
+        java.util.Set<String> yaDibujadas = new java.util.HashSet<>();
+
         for (Map.Entry<Node<MapPoint>, Set<Node<MapPoint>>> entry : graph.getGraph().entrySet()) {
             MapPoint from = entry.getKey().getValue();
-            int[] p1 = imageToScreen(from.getX(), from.getY());
+
             for (Node<MapPoint> vecino : entry.getValue()) {
                 MapPoint to = vecino.getValue();
+
+                // Una conexion es bidireccional si el vecino "to" tambien
+                // tiene a "from" entre sus propios vecinos.
+                boolean esBidireccional = graph.getVecinos(to).stream()
+                        .anyMatch(n -> n.getValue().equals(from));
+
+                String clave = esBidireccional
+                        ? claveOrdenada(from.getId(), to.getId())
+                        : from.getId() + ">" + to.getId();
+
+                if (yaDibujadas.contains(clave)) {
+                    continue;
+                }
+                yaDibujadas.add(clave);
+
+                int[] p1 = imageToScreen(from.getX(), from.getY());
                 int[] p2 = imageToScreen(to.getX(), to.getY());
-                g2.drawLine(p1[0], p1[1], p2[0], p2[1]);
+
+                if (esBidireccional) {
+                    g2.setColor(COLOR_BIDIRECCIONAL);
+                    g2.drawLine(p1[0], p1[1], p2[0], p2[1]);
+                } else {
+                    g2.setColor(COLOR_UNIDIRECCIONAL);
+                    g2.drawLine(p1[0], p1[1], p2[0], p2[1]);
+                    dibujarFlecha(g2, p1[0], p1[1], p2[0], p2[1]);
+                }
             }
         }
+    }
+
+    // Clave sin importar el orden de los ids, para que A-B y B-A cuenten
+    // como la misma conexion bidireccional y no se dibuje/valide dos veces.
+    private String claveOrdenada(String a, String b) {
+        return (a.compareTo(b) <= 0) ? (a + "-" + b) : (b + "-" + a);
+    }
+
+    // Dibuja la punta de flecha en el punto MEDIO de la linea (no cerca del
+    // nodo destino), porque los circulos de los nodos se pintan encima de
+    // las lineas (drawNodes se ejecuta despues de drawEdges) y tapaban la
+    // flecha cuando estaba pegada al nodo. En el medio queda siempre visible.
+    private void dibujarFlecha(Graphics2D g2, int x1, int y1, int x2, int y2) {
+        double angulo = Math.atan2(y2 - y1, x2 - x1);
+        int largo = 16;
+        double aberturaGrados = Math.toRadians(28);
+
+        int puntaX = (x1 + x2) / 2;
+        int puntaY = (y1 + y2) / 2;
+
+        int x3 = (int) (puntaX - largo * Math.cos(angulo - aberturaGrados));
+        int y3 = (int) (puntaY - largo * Math.sin(angulo - aberturaGrados));
+        int x4 = (int) (puntaX - largo * Math.cos(angulo + aberturaGrados));
+        int y4 = (int) (puntaY - largo * Math.sin(angulo + aberturaGrados));
+
+        int[] xs = {puntaX, x3, x4};
+        int[] ys = {puntaY, y3, y4};
+
+        // Contorno oscuro para que la flecha se distinga tanto sobre el
+        // asfalto claro como sobre techos oscuros del mapa satelital.
+        Color colorRelleno = g2.getColor();
+        g2.setColor(new Color(60, 40, 0));
+        g2.setStroke(new BasicStroke(2.2f));
+        g2.drawPolygon(xs, ys, 3);
+
+        g2.setColor(colorRelleno);
+        g2.fillPolygon(xs, ys, 3);
     }
 
     private void drawNodes(Graphics2D g2) {

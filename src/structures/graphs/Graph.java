@@ -93,15 +93,15 @@ public class Graph<T> {
     }
 
     public int addresses(){
+        return nodes.size();
+    }
+
+    public int connections(){
         int total = 0;
         for (Set<Node<T>> vecinos : nodes.values()) {
             total += vecinos.size();
         }
         return total;
-    }
-
-    public int connections(){
-        return nodes.size();
     }
 
     public Set<Node<T>> getVecinos(T currente) {
